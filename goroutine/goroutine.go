@@ -2,6 +2,7 @@
 //
 //   - Start goroutines: [Start], [StartWithCancel], [StartN], [StartNWithCancel], [RunN].
 //   - Process iterators: [Iter], [IterOrdered], [Iter2], [Iter2Ordered], [WithError].
+//   - Process channels: [Channel], [ChannelOrdered].
 //   - Process slices: [Slice], [SliceError], [SliceFunc], [SliceFuncError].
 //   - Process maps: [Map], [MapError], [MapFunc], [MapFuncError].
 //   - Run services: [Services].

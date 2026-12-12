@@ -14,7 +14,7 @@ func TestIter(t *testing.T) {
 	ch <- 2
 	ch <- 3
 	close(ch)
-	it := Iter(ch)
+	it := Iter(t.Context(), ch)
 	for e := range it {
 		assert.Equal(t, e, 1)
 		break
@@ -22,6 +22,23 @@ func TestIter(t *testing.T) {
 	res := slices.Collect(it)
 	expected := []int{2, 3}
 	assert.SliceEqual(t, res, expected)
+}
+
+func TestIterContextCancelled(t *testing.T) {
+	// The select randomly picks a case when both are ready, so we repeat the test to catch a missing priority check on the context.
+	for range 100 {
+		ctx, cancel := context.WithCancel(t.Context())
+		cancel()
+		ch := make(chan int, 3)
+		ch <- 1
+		ch <- 2
+		ch <- 3
+		close(ch)
+		res := slices.Collect(Iter(ctx, ch))
+		assert.SliceEmpty(t, res)
+		res = slices.Collect(Iter(context.Background(), ch))
+		assert.SliceEqual(t, res, []int{1, 2, 3})
+	}
 }
 
 func TestCollectTo(t *testing.T) {
@@ -32,7 +49,7 @@ func TestCollectTo(t *testing.T) {
 	err := CollectTo(ctx, it, ch)
 	assert.NoError(t, err)
 	close(ch)
-	res := slices.Collect(Iter(ch))
+	res := slices.Collect(Iter(ctx, ch))
 	assert.SliceEqual(t, res, vs)
 }
 
