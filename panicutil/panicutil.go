@@ -41,7 +41,7 @@ func (p *Error) Unwrap() error {
 
 // StackFrames returns the stack frames of the panic.
 //
-// It is used by the Sentry library.
+// It is used by [github.com/getsentry/sentry-go.ExtractStacktrace] to extract the stack trace from the error.
 func (p *Error) StackFrames() []uintptr {
 	return p.Callers
 }
