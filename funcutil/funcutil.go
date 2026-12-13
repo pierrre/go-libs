@@ -5,9 +5,9 @@ import (
 	"github.com/pierrre/go-libs/panicutil"
 )
 
-// Call calls the function f, then calls after with the result.
+// Call calls the function f, then calls after with the result, even if f panics or calls [runtime.Goexit].
 // The goexit flag indicates whether [runtime.Goexit] was called.
-// The panicErr error indicates whether a panic occurred.
+// The panicErr parameter is a [panicutil.Error] wrapping the recovered panic value, or nil if there was none.
 func Call(f func(), after func(goexit bool, panicErr error)) {
 	normalReturn := false
 	recovered := false
