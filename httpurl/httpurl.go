@@ -1,4 +1,4 @@
-// Package httpurl provides a helper to get the real URL of an HTTP request.
+// Package httpurl provides a function to get the full URL of an HTTP request.
 package httpurl
 
 import (
@@ -6,10 +6,11 @@ import (
 	"net/url"
 )
 
-// Get returns the real URL of the [http.Request].
+// Get returns the full URL of the [http.Request].
 //
-// According to the Go HTTP documentation, the Scheme and Host fields are empty.
-// This function returns the expected URL.
+// It returns a copy of [http.Request].URL with the empty Scheme and Host fields filled in.
+// The scheme is "https" if [http.Request].TLS is not nil or the X-Forwarded-Proto header is "https", otherwise "http".
+// The host is taken from [http.Request].Host.
 func Get(req *http.Request) *url.URL {
 	u := copyURL(req.URL)
 	scheme(req, u)
