@@ -6,7 +6,7 @@ import (
 	"time"
 )
 
-// Func represents a function.
+// Func is a function called in a loop by [Run].
 type Func func(ctx context.Context)
 
 // Run runs the [Func] in a loop until the [context.Context] is done.
@@ -83,13 +83,13 @@ func WithFixed(b bool) Option {
 	}
 }
 
-// ErrorFunc represents a function that returns an error.
+// ErrorFunc is a function that returns an error.
 type ErrorFunc func(ctx context.Context) error
 
 // NewFuncWithError creates a new [Func] that calls the given [ErrorFunc].
-// If no error is returned, the function returns.
-// If an error is returned, it will call the given [OnErrorFunc] if it is not nil.
-// If the retry parameter is true, it will retry the [ErrorFunc] until it returns no error or the context is done.
+// If the [ErrorFunc] returns no error, the [Func] returns.
+// If the [ErrorFunc] returns an error, it calls the given onError if it is not nil.
+// If retry is true, the [ErrorFunc] is retried until it returns no error or the [context.Context] is done, with onError called after each failed attempt.
 func NewFuncWithError(ef ErrorFunc, onError OnErrorFunc, retry bool) Func {
 	return func(ctx context.Context) {
 		for ctx.Err() == nil {
@@ -107,7 +107,7 @@ func NewFuncWithError(ef ErrorFunc, onError OnErrorFunc, retry bool) Func {
 	}
 }
 
-// OnErrorFunc represents a function that handles an error.
+// OnErrorFunc is a function called with the error returned by an [ErrorFunc].
 type OnErrorFunc func(ctx context.Context, err error)
 
 // NewOnErrorFuncWithDelay creates a new [OnErrorFunc] that calls the given [OnErrorFunc], then waits for the given duration.
