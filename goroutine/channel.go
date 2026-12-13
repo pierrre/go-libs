@@ -11,7 +11,7 @@ import (
 // For an ordered version, see [ChannelOrdered].
 // The workers parameter is enforced to be at minimum 1.
 //
-// The caller must close the input channel to stop the processing.
+// The processing stops when the input channel is closed.
 // The output channel is closed when there is nothing left to process.
 // The caller must call the returned [Waiter] to wait for every resource (goroutine) to be released, and to forward the exit status (panic or [runtime.Goexit]).
 // If the caller stops receiving from the output channel, the [Waiter] stops the processing and discards the remaining output values.
