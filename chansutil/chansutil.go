@@ -13,14 +13,14 @@ func Iter[E any](ctx context.Context, ch <-chan E) iter.Seq[E] {
 	return func(yield func(E) bool) {
 		for ctx.Err() == nil { // Check the context before receiving a value, otherwise the select randomly picks a case when both are ready.
 			select {
-			case e, ok := <-ch: // Receive a value from the channel.
-				if !ok { // The channel is closed.
+			case e, ok := <-ch:
+				if !ok {
 					return
 				}
-				if !yield(e) { // Send the value to the consumer.
-					return // The consumer stopped, so the remaining values stay in the channel.
+				if !yield(e) {
+					return
 				}
-			case <-ctx.Done(): // Stop if the context is canceled while waiting for a value.
+			case <-ctx.Done():
 				return
 			}
 		}
