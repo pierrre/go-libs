@@ -10,6 +10,7 @@ import (
 )
 
 // Compare compares two values of the same [reflect.Type].
+// Values of different types compare as -1.
 func Compare(a, b reflect.Value) int {
 	kind := a.Kind()
 	if kind == b.Kind() {

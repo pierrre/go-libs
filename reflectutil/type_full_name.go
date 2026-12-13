@@ -71,7 +71,8 @@ func typeFullName(typ reflect.Type) string {
 	return typ.String()
 }
 
-// TypeFullNameFor returns the full name of type parameter.
+// TypeFullNameFor returns the full name of the type parameter T.
+// The name has the same format as [TypeFullName].
 func TypeFullNameFor[T any]() string {
 	s := reflect.TypeFor[typeContainer[T]]().String()
 	return s[typeContainerPrefixLen : len(s)-typeContainerSuffixLen]

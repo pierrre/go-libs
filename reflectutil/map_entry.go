@@ -66,7 +66,7 @@ func getMapEntriesUnexported(m reflect.Value) MapEntries {
 
 // Release releases the [MapEntries].
 //
-// It helps to reduce memory allocations.
+// It reduces memory allocations by recycling the entries.
 func (es MapEntries) Release() {
 	if len(es) == 0 {
 		return
