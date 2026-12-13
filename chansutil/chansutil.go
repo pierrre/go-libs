@@ -28,7 +28,7 @@ func Iter[E any](ctx context.Context, ch <-chan E) iter.Seq[E] {
 }
 
 // CollectTo collects elements from an [iter.Seq] and sends them to a channel.
-// If the context is cancelled, it stops collecting.
+// If the context is canceled, it stops collecting.
 func CollectTo[E any](ctx context.Context, it iter.Seq[E], ch chan<- E) {
 	done := ctx.Done()
 	it(func(e E) bool {
