@@ -1,4 +1,4 @@
-// Package goroutine helps to manage goroutines safely.
+// Package goroutine runs functions in goroutines, and propagates panics and calls to [runtime.Goexit] to the caller.
 //
 //   - Start goroutines: [Start], [StartWithCancel], [StartN], [StartNWithCancel], [RunN].
 //   - Process iterators: [Iter], [IterOrdered], [Iter2], [Iter2Ordered], [WithError].
@@ -25,6 +25,7 @@ import (
 //
 // Wait blocks until all goroutines are finished.
 // It propagates panics or calls to [runtime.Goexit] from the goroutines to the caller.
+// The panicked value is wrapped in a [github.com/pierrre/go-libs/panicutil.Error] before being re-panicked.
 // The propagation behavior can be configured with [TerminationPropagationEnabled] or [WithTerminationPropagation].
 type Waiter interface {
 	Wait()
