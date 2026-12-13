@@ -82,7 +82,7 @@ func (p *WriterPool) defaultSize() int {
 }
 
 // Put puts the [Writer] back to the pool.
-// WARNING: the caller MUST NOT reuse the writer's content after this call.
+// The writer, and any slice obtained from it, must not be used after this call.
 func (p *WriterPool) Put(w *Writer) {
 	p.countCall(w)
 	maxSize := p.maxSize()

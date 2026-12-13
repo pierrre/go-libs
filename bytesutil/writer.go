@@ -99,6 +99,7 @@ func (w *Writer) Clear() {
 }
 
 // Truncate modifies the writer to contain only the first n bytes.
+// It panics if n is negative or greater than [Writer.Len].
 func (w *Writer) Truncate(n int) {
 	if n < 0 || n > len(*w) {
 		panic("bytesutil.Writer.Truncate: truncation out of range")
@@ -107,6 +108,7 @@ func (w *Writer) Truncate(n int) {
 }
 
 // Grow grows the writer's capacity, if necessary, to guarantee space for another n bytes.
+// It panics if n is negative.
 //
 // After Grow(n), at least n bytes can be appended to the writer without another allocation.
 func (w *Writer) Grow(n int) {
