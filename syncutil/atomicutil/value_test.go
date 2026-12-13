@@ -32,6 +32,22 @@ func TestValueCompareAndSwapPanicNonComparable(t *testing.T) {
 	})
 }
 
+func TestValueCompareAndSwapEmpty(t *testing.T) {
+	var vi Value[int]
+	assert.False(t, vi.CompareAndSwap(1, 2))
+	var va Value[any]
+	assert.True(t, va.CompareAndSwap(nil, 2))
+	assert.Equal(t, va.Load(), 2)
+	var vs Value[[]int]
+	assert.False(t, vs.CompareAndSwap([]int{1}, []int{2}))
+}
+
+func TestValueCompareAndSwapNilOld(t *testing.T) {
+	var v Value[any]
+	v.Store([]int{1})
+	assert.False(t, v.CompareAndSwap(nil, []int{2}))
+}
+
 func BenchmarkValueStore(b *testing.B) {
 	var v Value[int]
 	for b.Loop() {

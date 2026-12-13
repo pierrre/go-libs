@@ -19,8 +19,9 @@ type Value[T any] struct {
 }
 
 // CompareAndSwap is a wrapper around [atomic.Value.CompareAndSwap].
-// It panics if T is not comparable (e.g. slice, map, func).
-// Unlike [atomic.Value.CompareAndSwap], it returns false if the Value is empty: the first value must be set with [Value.Store] or [Value.Swap].
+// It panics if T is not comparable (e.g. slice, map, func), a value has already been stored, and oldValue is not nil.
+// If the Value is empty and oldValue is not nil, it returns false.
+// If the Value is empty and oldValue is nil (only possible when T is an interface type), it stores newValue and returns true.
 func (v *Value[T]) CompareAndSwap(oldValue, newValue T) (swapped bool) {
 	return v.v.CompareAndSwap(oldValue, newValue)
 }
