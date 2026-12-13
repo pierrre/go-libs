@@ -46,8 +46,7 @@ func TestCollectTo(t *testing.T) {
 	vs := []int{1, 2, 3}
 	it := slices.Values(vs)
 	ch := make(chan int, len(vs))
-	err := CollectTo(ctx, it, ch)
-	assert.NoError(t, err)
+	CollectTo(ctx, it, ch)
 	close(ch)
 	res := slices.Collect(Iter(ctx, ch))
 	assert.SliceEqual(t, res, vs)
@@ -59,6 +58,5 @@ func TestCollectToContextCancelled(t *testing.T) {
 	vs := []int{1, 2, 3}
 	it := slices.Values(vs)
 	ch := make(chan int)
-	err := CollectTo(ctx, it, ch)
-	assert.ErrorIs(t, err, context.Canceled)
+	CollectTo(ctx, it, ch) // Blocks forever if it does not stop on the cancelled context.
 }

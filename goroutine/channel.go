@@ -34,8 +34,7 @@ func channel[In, Out any](ctx context.Context, in <-chan In, workers int, f func
 	w = StartWithCancel(ctx, func(ctx context.Context) {
 		defer close(outCh) // Notify the consumer that there are no more values.
 		// Send the results from the workers to the consumer.
-		// The error is the context cause, which is not an error here.
-		_ = chansutil.CollectTo(ctx, iterFn(ctx, chansutil.Iter(ctx, in), workers, f), outCh)
+		chansutil.CollectTo(ctx, iterFn(ctx, chansutil.Iter(ctx, in), workers, f), outCh)
 	})
 	return outCh, w
 }

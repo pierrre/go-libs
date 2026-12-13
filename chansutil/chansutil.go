@@ -28,10 +28,9 @@ func Iter[E any](ctx context.Context, ch <-chan E) iter.Seq[E] {
 }
 
 // CollectTo collects elements from an [iter.Seq] and sends them to a channel.
-// If the context is cancelled, it stops collecting and returns the context error.
-func CollectTo[E any](ctx context.Context, it iter.Seq[E], ch chan<- E) error {
+// If the context is cancelled, it stops collecting.
+func CollectTo[E any](ctx context.Context, it iter.Seq[E], ch chan<- E) {
 	done := ctx.Done()
-	var err error
 	it(func(e E) bool {
 		select {
 		case ch <- e:
@@ -39,11 +38,9 @@ func CollectTo[E any](ctx context.Context, it iter.Seq[E], ch chan<- E) error {
 		}
 		select {
 		case <-done:
-			err = context.Cause(ctx)
 			return false
 		default:
 		}
 		return true
 	})
-	return err //nolint:wrapcheck // We want to return the original context error.
 }
