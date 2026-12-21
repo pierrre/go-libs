@@ -69,7 +69,11 @@ func (w *Writer) WriteRune(r rune) (n int, err error) {
 
 // ReadFrom reads data from r until EOF and appends it to the writer.
 // It returns the number of bytes read and any error encountered.
+// Readers that implement [io.WriterTo] are delegated to.
 func (w *Writer) ReadFrom(r io.Reader) (n int64, err error) {
+	if wt, ok := r.(io.WriterTo); ok {
+		return wt.WriteTo(w) //nolint:wrapcheck // Not needed.
+	}
 	for {
 		w.grow(4096)
 		m, e := r.Read((*w)[len(*w):cap(*w)])

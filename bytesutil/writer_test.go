@@ -244,12 +244,59 @@ func (f readerFunc) Read(p []byte) (n int, err error) {
 	return f(p)
 }
 
+type writerToFunc func(w io.Writer) (n int64, err error)
+
+func (f writerToFunc) WriteTo(w io.Writer) (n int64, err error) {
+	return f(w)
+}
+
+func (f writerToFunc) Read(p []byte) (n int, err error) {
+	return 0, errors.New("bytesutil: Read must not be called when WriteTo is available")
+}
+
+func TestWriterReadFromWriterTo(t *testing.T) {
+	var w Writer
+	r := writerToFunc(func(w io.Writer) (n int64, err error) {
+		m, err := w.Write([]byte("ab"))
+		return int64(m), err
+	})
+	n, err := w.ReadFrom(r)
+	assert.NoError(t, err)
+	assert.Equal(t, n, 2)
+	assert.BytesEqual(t, w, []byte("ab"))
+}
+
+func TestWriterReadFromWriterToEOF(t *testing.T) {
+	var w Writer
+	r := writerToFunc(func(w io.Writer) (n int64, err error) {
+		m, _ := w.Write([]byte("ab"))
+		// io.Copy returns a WriteTo error as-is, and so does ReadFrom: io.EOF must not be converted to nil.
+		return int64(m), io.EOF
+	})
+	n, err := w.ReadFrom(r)
+	assert.ErrorIs(t, err, io.EOF)
+	assert.Equal(t, n, 2)
+	assert.BytesEqual(t, w, []byte("ab"))
+}
+
 func BenchmarkWriterReadFrom(b *testing.B) {
 	var w Writer
 	r := bytes.NewReader([]byte("abc"))
 	for b.Loop() {
 		_, _ = w.ReadFrom(r)
 		w.Reset()
+		_, _ = r.Seek(0, io.SeekStart)
+	}
+}
+
+var writerReadFromSink Writer
+
+func BenchmarkWriterReadFromFresh(b *testing.B) {
+	r := bytes.NewReader([]byte(testWriterPoolData))
+	for b.Loop() {
+		var w Writer
+		_, _ = w.ReadFrom(r)
+		writerReadFromSink = w
 		_, _ = r.Seek(0, io.SeekStart)
 	}
 }
