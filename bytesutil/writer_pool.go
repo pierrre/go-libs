@@ -83,7 +83,11 @@ func (p *WriterPool) defaultSize() int {
 
 // Put puts the [Writer] back to the pool.
 // The writer, and any slice obtained from it, must not be used after this call.
+// It panics if w is nil.
 func (p *WriterPool) Put(w *Writer) {
+	if w == nil {
+		panic("bytesutil.WriterPool.Put: nil writer")
+	}
 	p.countCall(w)
 	maxSize := p.maxSize()
 	if maxSize < 0 || w.Cap() <= maxSize {

@@ -1,2 +1,2 @@
-// Package bytesutil provides utility functions for working with byte slices.
+// Package bytesutil provides a [Writer] for building byte slices, and a [WriterPool] for recycling writers.
 package bytesutil

@@ -189,6 +189,44 @@ func TestWriterReadFromError(t *testing.T) {
 	assert.SliceEmpty(t, w)
 }
 
+func TestWriterReadFromDataAndEOF(t *testing.T) {
+	var w Writer
+	r := readerFunc(func(p []byte) (n int, err error) {
+		return copy(p, "ab"), io.EOF
+	})
+	n, err := w.ReadFrom(r)
+	assert.NoError(t, err)
+	assert.Equal(t, n, 2)
+	assert.BytesEqual(t, w, []byte("ab"))
+}
+
+func TestWriterReadFromDataAndError(t *testing.T) {
+	var w Writer
+	r := readerFunc(func(p []byte) (n int, err error) {
+		return copy(p, "ab"), errors.New("error")
+	})
+	n, err := w.ReadFrom(r)
+	assert.Error(t, err)
+	assert.Equal(t, n, 2)
+	assert.BytesEqual(t, w, []byte("ab"))
+}
+
+func TestWriterReadFromErrorAfterData(t *testing.T) {
+	var w Writer
+	i := 0
+	r := readerFunc(func(p []byte) (n int, err error) {
+		i++
+		if i == 1 {
+			return copy(p, "a"), nil
+		}
+		return copy(p, "b"), errors.New("error")
+	})
+	n, err := w.ReadFrom(r)
+	assert.Error(t, err)
+	assert.Equal(t, n, 2)
+	assert.BytesEqual(t, w, []byte("ab"))
+}
+
 func TestWriterReadFromPanicNegative(t *testing.T) {
 	var w Writer
 	r := readerFunc(func(p []byte) (n int, err error) {

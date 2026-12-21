@@ -37,6 +37,13 @@ func TestWriterPoolClear(t *testing.T) {
 	}
 }
 
+func TestWriterPoolPutNil(t *testing.T) {
+	p := &WriterPool{}
+	assert.Panics(t, func() {
+		p.Put(nil)
+	})
+}
+
 func TestWriterPoolIndex(t *testing.T) {
 	for _, tc := range []struct {
 		n    int
