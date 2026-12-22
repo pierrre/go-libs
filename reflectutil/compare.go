@@ -11,6 +11,7 @@ import (
 
 // Compare compares two values of the same [reflect.Type].
 // Values of different types compare as -1.
+// The result is a stable ordering, not value equality: slices, maps, and functions are compared by pointer, not by contents.
 func Compare(a, b reflect.Value) int {
 	kind := a.Kind()
 	if kind == b.Kind() {
@@ -26,6 +27,7 @@ func Compare(a, b reflect.Value) int {
 type CompareFunc func(a, b reflect.Value) int
 
 // GetCompareFunc returns a function that compares two values of the given [reflect.Type].
+// The result is a stable ordering, not value equality: see [Compare].
 func GetCompareFunc(typ reflect.Type) CompareFunc {
 	if typ == bytesType {
 		return compareBytes
@@ -58,7 +60,7 @@ func init() {
 	kindGetCompareFuncs[reflect.Interface] = getCompareFuncInterface
 	kindGetCompareFuncs[reflect.Map] = getCompareFuncPointer
 	kindGetCompareFuncs[reflect.Pointer] = getCompareFuncPointer
-	kindGetCompareFuncs[reflect.Slice] = getCompareFuncPointer // TODO improve
+	kindGetCompareFuncs[reflect.Slice] = getCompareFuncPointer
 	kindGetCompareFuncs[reflect.String] = getCompareFuncString
 	kindGetCompareFuncs[reflect.Struct] = getCompareFuncStruct
 	kindGetCompareFuncs[reflect.UnsafePointer] = getCompareFuncPointer
