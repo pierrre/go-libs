@@ -100,6 +100,7 @@ func (m *ValueMap[K, V]) Delete(key K) {
 }
 
 // Clear is like [sync.Map.Clear].
+// It is best-effort with concurrent stores: an entry stored while Clear runs may not be removed.
 func (m *ValueMap[K, V]) Clear() {
 	m.ensureInit()
 	clearMap(m.m, m.deleteEntry)

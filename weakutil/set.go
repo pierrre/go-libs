@@ -27,6 +27,7 @@ func (s *Set[K]) All() iter.Seq[*K] {
 }
 
 // Clear removes all elements from the set.
+// It is best-effort with concurrent adds: an element added while Clear runs may not be removed.
 func (s *Set[K]) Clear() {
 	s.m.Clear()
 }
