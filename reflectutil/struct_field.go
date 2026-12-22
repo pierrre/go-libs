@@ -47,11 +47,9 @@ func (fs StructFields) All() iter.Seq2[int, reflect.StructField] {
 var structFieldsCache syncutil.Map[reflect.Type, StructFields]
 
 // GetStructFields returns a [StructFields] containing all [reflect.StructField]s of the given type.
-// If the type is nil or has no fields, it returns an empty [StructFields].
+// If the type has no fields, it returns an empty [StructFields].
+// It panics if typ is nil.
 func GetStructFields(typ reflect.Type) StructFields {
-	if typ == nil {
-		return StructFields{}
-	}
 	l := typ.NumField()
 	if l == 0 {
 		return StructFields{}

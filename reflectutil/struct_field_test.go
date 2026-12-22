@@ -29,10 +29,6 @@ var testStructFieldTypes = []struct {
 			return reflect.TypeFor[CustomStruct]()
 		}(),
 	},
-	{
-		name: "Nil",
-		typ:  nil,
-	},
 }
 
 func TestGetStructFields(t *testing.T) {
@@ -40,13 +36,11 @@ func TestGetStructFields(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			fs := GetStructFields(tc.typ)
 			var expected []reflect.StructField
-			if tc.typ != nil {
-				l := tc.typ.NumField()
-				if l > 0 {
-					expected = make([]reflect.StructField, l)
-					for i := range l {
-						expected[i] = tc.typ.Field(i)
-					}
+			l := tc.typ.NumField()
+			if l > 0 {
+				expected = make([]reflect.StructField, l)
+				for i := range l {
+					expected[i] = tc.typ.Field(i)
 				}
 			}
 			assert.Equal(t, fs.Len(), len(expected))

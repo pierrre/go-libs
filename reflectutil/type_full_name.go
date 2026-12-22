@@ -13,6 +13,7 @@ var typeFullNameCache syncutil.Map[reflect.Type, string]
 // TypeFullName returns the full name of the type.
 //
 // It contains the full package path if the type is defined in a package.
+// It panics if typ is nil.
 func TypeFullName(typ reflect.Type) string {
 	if typ.PkgPath() == "" {
 		// Fast path for known base types.

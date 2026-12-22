@@ -9,7 +9,8 @@ import (
 
 // GetUnderlyingType returns the underlying type of the given type.
 // E.g. for the type defined as `type MyType string`, it returns `string`.
-// It returns the type itself if it's its own underlying type, or if the kind is invalid/interface/struct.
+// It returns the type itself if it's its own underlying type, or if the kind is interface/struct.
+// It panics if typ is nil.
 func GetUnderlyingType(typ reflect.Type) reflect.Type {
 	kind := typ.Kind()
 	uTyp := knownKindUnderlyingTypes[kind]
@@ -17,7 +18,7 @@ func GetUnderlyingType(typ reflect.Type) reflect.Type {
 		return uTyp
 	}
 	switch kind { //nolint:exhaustive // We only need these kinds.
-	case reflect.Invalid, reflect.Interface, reflect.Struct:
+	case reflect.Interface, reflect.Struct:
 		return typ
 	}
 	uTypCtn, ok := underlyingTypeCache.Load(typ)

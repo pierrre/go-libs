@@ -27,10 +27,6 @@ var testMethodCases = []struct {
 		name: "BytesBuffer",
 		typ:  reflect.TypeFor[*bytes.Buffer](),
 	},
-	{
-		name: "Nil",
-		typ:  nil,
-	},
 }
 
 func TestGetMethods(t *testing.T) {
@@ -38,13 +34,11 @@ func TestGetMethods(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			ms := GetMethods(tc.typ)
 			var expected []reflect.Method
-			if tc.typ != nil {
-				l := tc.typ.NumMethod()
-				if l > 0 {
-					expected = make([]reflect.Method, l)
-					for i := range l {
-						expected[i] = tc.typ.Method(i)
-					}
+			l := tc.typ.NumMethod()
+			if l > 0 {
+				expected = make([]reflect.Method, l)
+				for i := range l {
+					expected[i] = tc.typ.Method(i)
 				}
 			}
 			assert.Equal(t, ms.Len(), len(expected))

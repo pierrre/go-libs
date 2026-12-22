@@ -28,6 +28,7 @@ type CompareFunc func(a, b reflect.Value) int
 
 // GetCompareFunc returns a function that compares two values of the given [reflect.Type].
 // The result is a stable ordering, not value equality: see [Compare].
+// It panics if typ is nil.
 func GetCompareFunc(typ reflect.Type) CompareFunc {
 	if typ == bytesType {
 		return compareBytes

@@ -8,6 +8,7 @@ import (
 
 // IsTypeStrictlyComparable reports whether values of type t can always be compared with == without panicking at runtime.
 // It is conservative: it returns false for any type it cannot prove safe.
+// It panics if t is nil.
 func IsTypeStrictlyComparable(t reflect.Type) bool {
 	switch t.Kind() { //nolint:exhaustive // the default case handles all the remaining kinds
 	case reflect.Bool,
