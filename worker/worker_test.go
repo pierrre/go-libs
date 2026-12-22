@@ -130,6 +130,30 @@ func TestRunWithFixed(t *testing.T) {
 	})
 }
 
+func TestRunWithFixedSlowFirstCall(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		ctx := t.Context()
+		ctx, cancel := context.WithCancel(ctx)
+		defer cancel()
+		var calls []time.Duration
+		start := time.Now()
+		called := 0
+		f := func(ctx context.Context) {
+			called++
+			calls = append(calls, time.Since(start))
+			if called == 1 {
+				time.Sleep(1500 * time.Millisecond) // Longer than the interval: a tick is buffered during it.
+			}
+			if called >= 3 {
+				cancel()
+			}
+		}
+		Run(ctx, f, WithInterval(1*time.Second), WithFixed(true))
+		assert.Equal(t, called, 3)
+		assert.SliceEqual(t, calls, []time.Duration{0, 2 * time.Second, 3 * time.Second})
+	})
+}
+
 func TestNewFuncWithError(t *testing.T) {
 	ctx := t.Context()
 	called := 0
