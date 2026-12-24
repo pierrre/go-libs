@@ -289,27 +289,25 @@ func TestIterPanicOutput(t *testing.T) {
 	})
 }
 
-func TestIterNestedPipelines(t *testing.T) {
+func TestIterWorkerExitDoesNotCancelContext(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		ctx := t.Context()
-		tasks := []map[string]int{
-			nil,
-			nil,
-			nil,
-			nil,
-			{"a": 1, "b": 2, "c": 3, "d": 4, "e": 5, "f": 6, "g": 7, "h": 8, "i": 9, "j": 10},
-		}
-		_, err := SliceError(ctx, tasks, len(tasks), func(ctx context.Context, _ int, services map[string]int) (struct{}, error) {
-			res, err := MapError(ctx, services, 8, func(ctx context.Context, k string, v int) (int, error) {
-				time.Sleep(5 * time.Millisecond) // Hold the value: the trivial outer workers finish and exit before the sleep ends.
-				return v * 2, nil
-			})
-			if len(res) != len(services) {
-				return struct{}{}, fmt.Errorf("got %d results, want %d", len(res), len(services))
+		canceled := false
+		out := Iter(ctx, slices.Values(testIterInputInts), 2, func(ctx context.Context, v int) int {
+			if v == 1 {
+				time.Sleep(5 * time.Millisecond) // Hold this worker: the sibling worker processes the other values and exits before the sleep ends.
 			}
-			return struct{}{}, err
+			if ctx.Err() != nil {
+				canceled = true // The context passed to f must stay live until all workers are done.
+			}
+			return v
 		})
-		assert.NoError(t, err)
+		runIterTest(t, func(t *testing.T) { //nolint:thelper // This is not a helper.
+			canceled = false
+			for range out {
+			}
+			assert.False(t, canceled)
+		})
 	})
 }
 
@@ -505,32 +503,26 @@ func TestIterOrderedPanicOutput(t *testing.T) {
 	})
 }
 
-func TestIterOrderedNestedPipelines(t *testing.T) {
+func TestIterOrderedWorkerExitDoesNotCancelContext(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		ctx := t.Context()
-		tasks := []bool{false, false, false, false, true}
-		_, err := SliceError(ctx, tasks, len(tasks), func(ctx context.Context, _ int, run bool) (struct{}, error) {
-			if !run {
-				return struct{}{}, nil
+		canceled := false
+		out := IterOrdered(ctx, slices.Values(testIterInputInts), 2, func(ctx context.Context, v int) int {
+			if v == 10 {
+				// The slow value must be the last one: the consumer waits for each value in order, so the sibling worker can only exit first if this value is at the end.
+				time.Sleep(5 * time.Millisecond)
 			}
-			input := make([]int, 10)
-			for i := range input {
-				input[i] = i
+			if ctx.Err() != nil {
+				canceled = true // The context passed to f must stay live until all workers are done.
 			}
-			var res []int
-			out := IterOrdered(ctx, slices.Values(input), 8, func(ctx context.Context, v int) int {
-				time.Sleep(5 * time.Millisecond) // Hold the value: the trivial outer workers finish and exit before the sleep ends.
-				return v
-			})
-			for v := range out {
-				res = append(res, v)
-			}
-			if len(res) != len(input) {
-				return struct{}{}, fmt.Errorf("got %d results, want %d", len(res), len(input))
-			}
-			return struct{}{}, nil
+			return v
 		})
-		assert.NoError(t, err)
+		runIterTest(t, func(t *testing.T) { //nolint:thelper // This is not a helper.
+			canceled = false
+			for range out {
+			}
+			assert.False(t, canceled)
+		})
 	})
 }
 
