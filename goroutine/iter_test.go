@@ -9,6 +9,7 @@ import (
 	"sync/atomic"
 	"testing"
 	"testing/synctest"
+	"time"
 
 	"github.com/pierrre/assert"
 	"github.com/pierrre/go-libs/iterutil"
@@ -288,6 +289,30 @@ func TestIterPanicOutput(t *testing.T) {
 	})
 }
 
+func TestIterNestedPipelines(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		ctx := t.Context()
+		tasks := []map[string]int{
+			nil,
+			nil,
+			nil,
+			nil,
+			{"a": 1, "b": 2, "c": 3, "d": 4, "e": 5, "f": 6, "g": 7, "h": 8, "i": 9, "j": 10},
+		}
+		_, err := SliceError(ctx, tasks, len(tasks), func(ctx context.Context, _ int, services map[string]int) (struct{}, error) {
+			res, err := MapError(ctx, services, 8, func(ctx context.Context, k string, v int) (int, error) {
+				time.Sleep(5 * time.Millisecond) // Hold the value: the trivial outer workers finish and exit before the sleep ends.
+				return v * 2, nil
+			})
+			if len(res) != len(services) {
+				return struct{}{}, fmt.Errorf("got %d results, want %d", len(res), len(services))
+			}
+			return struct{}{}, err
+		})
+		assert.NoError(t, err)
+	})
+}
+
 func BenchmarkIter(b *testing.B) {
 	ctx := b.Context()
 	in := func(yield func(int) bool) {
@@ -477,6 +502,35 @@ func TestIterOrderedPanicOutput(t *testing.T) {
 			})
 			assert.LessOrEqual(t, workerCallCount, int64(len(testIterInputInts)))
 		})
+	})
+}
+
+func TestIterOrderedNestedPipelines(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		ctx := t.Context()
+		tasks := []bool{false, false, false, false, true}
+		_, err := SliceError(ctx, tasks, len(tasks), func(ctx context.Context, _ int, run bool) (struct{}, error) {
+			if !run {
+				return struct{}{}, nil
+			}
+			input := make([]int, 10)
+			for i := range input {
+				input[i] = i
+			}
+			var res []int
+			out := IterOrdered(ctx, slices.Values(input), 8, func(ctx context.Context, v int) int {
+				time.Sleep(5 * time.Millisecond) // Hold the value: the trivial outer workers finish and exit before the sleep ends.
+				return v
+			})
+			for v := range out {
+				res = append(res, v)
+			}
+			if len(res) != len(input) {
+				return struct{}{}, fmt.Errorf("got %d results, want %d", len(res), len(input))
+			}
+			return struct{}{}, nil
+		})
+		assert.NoError(t, err)
 	})
 }
 

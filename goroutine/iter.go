@@ -20,6 +20,7 @@ import (
 // A value already yielded by the input iterator may still be processed, and work already started by workers may still complete and be yielded.
 // This avoids silently discarding a value already consumed from a single-use iterator.
 // If the termination propagation is enabled and a worker panics or calls `runtime.Goexit`, the input iterator stops as soon as possible.
+// Workers finishing normally do not cancel the derived context, so pipelines can be nested in f.
 // If the caller stops iterating the output, the derived context (the one passed to f) is canceled; the caller's own context is left untouched.
 func Iter[In, Out any](ctx context.Context, in iter.Seq[In], workers int, f func(context.Context, In) Out) iter.Seq[Out] {
 	workers = max(workers, 1) // We need at least 1 worker.
@@ -37,8 +38,11 @@ func Iter[In, Out any](ctx context.Context, in iter.Seq[In], workers int, f func
 		}).Wait() // Wait until the producer is stopped.
 		runningWorkers := int64(workers)                              // Count of running workers.
 		defer StartN(ctx, workers, func(ctx context.Context, _ int) { // Start the workers.
-			defer func() { // When the workers are stopped.
-				cancel()                                       // Notify the producer to stop sending values (required to handle panic and [runtime.Goexit]).
+			normalExit := false // Only an abnormal exit must stop the producer: canceling the context on a normal exit also stops the pipelines nested in the sibling workers.
+			defer func() {      // When the workers are stopped.
+				if !normalExit { // Abnormal exit (panic or [runtime.Goexit]).
+					cancel() // Notify the producer to stop sending values.
+				}
 				if atomic.AddInt64(&runningWorkers, -1) == 0 { // Wait for all workers to finish.
 					close(outCh)            // Notify the consumer that there are no more values.
 					drainChannel(inCh, nil) // Consume remaining values to avoid blocking the producer.
@@ -47,6 +51,7 @@ func Iter[In, Out any](ctx context.Context, in iter.Seq[In], workers int, f func
 			for inV := range inCh { // Read values from the producer.
 				outCh <- f(ctx, inV) // Process value with the function and send the result to the consumer.
 			}
+			normalExit = true
 		}).Wait() // Wait until the workers are stopped.
 		defer func() { // When the output iterator is stopped.
 			cancel()                 // Notify the producer to stop sending values.
@@ -86,8 +91,11 @@ func IterOrdered[In, Out any](ctx context.Context, in iter.Seq[In], workers int,
 		}).Wait() // Wait until the producer is stopped.
 		runningWorkers := int64(workers)
 		defer StartN(ctx, workers, func(ctx context.Context, _ int) { // Start the workers.
-			defer func() { // When the workers are stopped.
-				cancel()                                       // Notify the producer to stop sending values (required to handle panic and [runtime.Goexit]).
+			normalExit := false // Only an abnormal exit must stop the producer: canceling the context on a normal exit also stops the pipelines nested in the sibling workers.
+			defer func() {      // When the workers are stopped.
+				if !normalExit { // Abnormal exit (panic or [runtime.Goexit]).
+					cancel() // Notify the producer to stop sending values.
+				}
 				if atomic.AddInt64(&runningWorkers, -1) == 0 { // Wait for all workers to finish.
 					drainChannel(inCh, func(v *iterOrderedValue[In, Out]) { // Consume remaining values to avoid blocking the producer.
 						v.wg.Done() // Notify the consumer that the worker is done processing the value (but it didn't process it).
@@ -101,6 +109,7 @@ func IterOrdered[In, Out any](ctx context.Context, in iter.Seq[In], workers int,
 					v.ok = true          // Notify the consumer that the worker processed the value successfully.
 				}()
 			}
+			normalExit = true
 		}).Wait() // Wait until the workers are stopped.
 		defer func() { // When the output iterator is stopped.
 			cancel()                                                 // Notify the producer to stop sending values.
