@@ -144,9 +144,9 @@ func TestIterStop(t *testing.T) {
 			ctx := t.Context()
 			in := slices.Values(testIterInputInts)
 			workers := 2
-			workerCallCount := int64(0)
+			var workerCallCount atomic.Int64
 			f := func(ctx context.Context, v int) int {
-				atomic.AddInt64(&workerCallCount, 1)
+				workerCallCount.Add(1)
 				return v * 2
 			}
 			out := Iter(ctx, in, workers, f)
@@ -157,7 +157,7 @@ func TestIterStop(t *testing.T) {
 				}
 				iterCount++
 			}
-			assert.LessOrEqual(t, workerCallCount, int64(len(testIterInputInts)))
+			assert.LessOrEqual(t, workerCallCount.Load(), int64(len(testIterInputInts)))
 			assert.Equal(t, iterCount, 1)
 		})
 	})
@@ -170,9 +170,9 @@ func TestIterContextCancel(t *testing.T) {
 			defer cancel()
 			in := slices.Values(testIterInputInts)
 			workers := 2
-			workerCallCount := int64(0)
+			var workerCallCount atomic.Int64
 			f := func(ctx context.Context, v int) int {
-				atomic.AddInt64(&workerCallCount, 1)
+				workerCallCount.Add(1)
 				return v * 2
 			}
 			out := Iter(ctx, in, workers, f)
@@ -181,9 +181,9 @@ func TestIterContextCancel(t *testing.T) {
 				cancel()
 				iterCount++
 			}
-			assert.LessOrEqual(t, workerCallCount, int64(len(testIterInputInts)))
+			assert.LessOrEqual(t, workerCallCount.Load(), int64(len(testIterInputInts)))
 			assert.LessOrEqual(t, iterCount, int64(len(testIterInputInts)))
-			assert.Equal(t, iterCount, workerCallCount)
+			assert.Equal(t, iterCount, workerCallCount.Load())
 		})
 	})
 }
@@ -273,9 +273,9 @@ func TestIterPanicOutput(t *testing.T) {
 			ctx := t.Context()
 			in := slices.Values(testIterInputInts)
 			workers := 2
-			workerCallCount := int64(0)
+			var workerCallCount atomic.Int64
 			f := func(ctx context.Context, v int) int {
-				atomic.AddInt64(&workerCallCount, 1)
+				workerCallCount.Add(1)
 				return v * 2
 			}
 			out := Iter(ctx, in, workers, f)
@@ -284,7 +284,7 @@ func TestIterPanicOutput(t *testing.T) {
 					panic("panic")
 				}
 			})
-			assert.LessOrEqual(t, workerCallCount, int64(len(testIterInputInts)))
+			assert.LessOrEqual(t, workerCallCount.Load(), int64(len(testIterInputInts)))
 		})
 	})
 }
@@ -358,9 +358,9 @@ func TestIterOrderedStop(t *testing.T) {
 			ctx := t.Context()
 			in := slices.Values(testIterInputInts)
 			workers := 2
-			workerCallCount := int64(0)
+			var workerCallCount atomic.Int64
 			f := func(ctx context.Context, v int) int {
-				atomic.AddInt64(&workerCallCount, 1)
+				workerCallCount.Add(1)
 				return v * 2
 			}
 			out := IterOrdered(ctx, in, workers, f)
@@ -371,7 +371,7 @@ func TestIterOrderedStop(t *testing.T) {
 				}
 				iterCount++
 			}
-			assert.LessOrEqual(t, workerCallCount, int64(len(testIterInputInts)))
+			assert.LessOrEqual(t, workerCallCount.Load(), int64(len(testIterInputInts)))
 			assert.Equal(t, iterCount, 1)
 		})
 	})
@@ -384,9 +384,9 @@ func TestIterOrderedContextCancel(t *testing.T) {
 			defer cancel()
 			in := slices.Values(testIterInputInts)
 			workers := 2
-			workerCallCount := int64(0)
+			var workerCallCount atomic.Int64
 			f := func(ctx context.Context, v int) int {
-				atomic.AddInt64(&workerCallCount, 1)
+				workerCallCount.Add(1)
 				return v * 2
 			}
 			out := IterOrdered(ctx, in, workers, f)
@@ -395,9 +395,9 @@ func TestIterOrderedContextCancel(t *testing.T) {
 				cancel()
 				iterCount++
 			}
-			assert.LessOrEqual(t, workerCallCount, int64(len(testIterInputInts)))
+			assert.LessOrEqual(t, workerCallCount.Load(), int64(len(testIterInputInts)))
 			assert.LessOrEqual(t, iterCount, int64(len(testIterInputInts)))
-			assert.Equal(t, iterCount, workerCallCount)
+			assert.Equal(t, iterCount, workerCallCount.Load())
 		})
 	})
 }
@@ -487,9 +487,9 @@ func TestIterOrderedPanicOutput(t *testing.T) {
 			ctx := t.Context()
 			in := slices.Values(testIterInputInts)
 			workers := 2
-			workerCallCount := int64(0)
+			var workerCallCount atomic.Int64
 			f := func(ctx context.Context, v int) int {
-				atomic.AddInt64(&workerCallCount, 1)
+				workerCallCount.Add(1)
 				return v * 2
 			}
 			out := IterOrdered(ctx, in, workers, f)
@@ -498,7 +498,7 @@ func TestIterOrderedPanicOutput(t *testing.T) {
 					panic("panic")
 				}
 			})
-			assert.LessOrEqual(t, workerCallCount, int64(len(testIterInputInts)))
+			assert.LessOrEqual(t, workerCallCount.Load(), int64(len(testIterInputInts)))
 		})
 	})
 }

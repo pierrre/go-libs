@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"runtime"
-	"slices"
 	"sync/atomic"
 	"testing"
 	"testing/synctest"
@@ -73,12 +72,12 @@ func ExampleRunN() {
 func TestStart(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		ctx := t.Context()
-		var called int64
+		var called atomic.Int64
 		wait := Start(ctx, func(ctx context.Context) {
-			atomic.AddInt64(&called, 1)
+			called.Add(1)
 		})
 		wait.Wait()
-		assert.Equal(t, called, 1)
+		assert.Equal(t, called.Load(), 1)
 	})
 }
 
@@ -167,13 +166,13 @@ func BenchmarkStart(b *testing.B) {
 func TestStartWithCancel(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		ctx := t.Context()
-		var called int64
+		var called atomic.Int64
 		cancelWait := StartWithCancel(ctx, func(ctx context.Context) {
-			atomic.AddInt64(&called, 1)
+			called.Add(1)
 			<-ctx.Done()
 		})
 		cancelWait.Wait()
-		assert.Equal(t, called, 1)
+		assert.Equal(t, called.Load(), 1)
 	})
 }
 
@@ -200,26 +199,28 @@ func BenchmarkStartWithCancel(b *testing.B) {
 func TestStartNWithCancel(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		ctx := t.Context()
-		called := make([]int64, 10)
+		called := make([]atomic.Int64, 10)
 		cancelWait := StartNWithCancel(ctx, 10, func(ctx context.Context, i int) {
-			atomic.AddInt64(&called[i], 1)
+			called[i].Add(1)
 			<-ctx.Done()
 		})
 		cancelWait.Wait()
-		expected := slices.Repeat([]int64{1}, 10)
-		assert.SliceEqual(t, called, expected)
+		for i := range called {
+			assert.Equal(t, called[i].Load(), 1)
+		}
 	})
 }
 
 func TestRunN(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		ctx := t.Context()
-		called := make([]int64, 10)
+		called := make([]atomic.Int64, 10)
 		RunN(ctx, 10, func(ctx context.Context, i int) {
-			atomic.AddInt64(&called[i], 1)
+			called[i].Add(1)
 		})
-		expected := slices.Repeat([]int64{1}, 10)
-		assert.SliceEqual(t, called, expected)
+		for i := range called {
+			assert.Equal(t, called[i].Load(), 1)
+		}
 	})
 }
 
@@ -247,11 +248,11 @@ func TestRunNContextCancel(t *testing.T) {
 func TestRunNZero(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		ctx := t.Context()
-		var called int64
+		var called atomic.Int64
 		RunN(ctx, 0, func(ctx context.Context, _ int) {
-			atomic.AddInt64(&called, 1)
+			called.Add(1)
 		})
-		assert.Equal(t, called, 0)
+		assert.Equal(t, called.Load(), 0)
 	})
 }
 

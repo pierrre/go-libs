@@ -36,14 +36,15 @@ func Iter[In, Out any](ctx context.Context, in iter.Seq[In], workers int, f func
 				return ctx.Err() == nil // Stop sending values if the context is canceled.
 			})
 		}).Wait() // Wait until the producer is stopped.
-		runningWorkers := int64(workers)                              // Count of running workers.
+		var runningWorkers atomic.Int64
+		runningWorkers.Store(int64(workers))                          // Count of running workers.
 		defer StartN(ctx, workers, func(ctx context.Context, _ int) { // Start the workers.
 			normalExit := false // Only an abnormal exit must stop the producer: canceling the context on a normal exit also stops the pipelines nested in the sibling workers.
 			defer func() {      // When the workers are stopped.
 				if !normalExit { // Abnormal exit (panic or [runtime.Goexit]).
 					cancel() // Notify the producer to stop sending values.
 				}
-				if atomic.AddInt64(&runningWorkers, -1) == 0 { // Wait for all workers to finish.
+				if runningWorkers.Add(-1) == 0 { // Wait for all workers to finish.
 					close(outCh)            // Notify the consumer that there are no more values.
 					drainChannel(inCh, nil) // Consume remaining values to avoid blocking the producer.
 				}
@@ -89,14 +90,15 @@ func IterOrdered[In, Out any](ctx context.Context, in iter.Seq[In], workers int,
 				return ctx.Err() == nil // Stop sending values if the context is canceled.
 			})
 		}).Wait() // Wait until the producer is stopped.
-		runningWorkers := int64(workers)
+		var runningWorkers atomic.Int64
+		runningWorkers.Store(int64(workers))
 		defer StartN(ctx, workers, func(ctx context.Context, _ int) { // Start the workers.
 			normalExit := false // Only an abnormal exit must stop the producer: canceling the context on a normal exit also stops the pipelines nested in the sibling workers.
 			defer func() {      // When the workers are stopped.
 				if !normalExit { // Abnormal exit (panic or [runtime.Goexit]).
 					cancel() // Notify the producer to stop sending values.
 				}
-				if atomic.AddInt64(&runningWorkers, -1) == 0 { // Wait for all workers to finish.
+				if runningWorkers.Add(-1) == 0 { // Wait for all workers to finish.
 					drainChannel(inCh, func(v *iterOrderedValue[In, Out]) { // Consume remaining values to avoid blocking the producer.
 						v.wg.Done() // Notify the consumer that the worker is done processing the value (but it didn't process it).
 					})
