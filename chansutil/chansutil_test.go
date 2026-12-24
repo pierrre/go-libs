@@ -41,6 +41,35 @@ func TestIterContextCancelled(t *testing.T) {
 	}
 }
 
+func TestIterContextCancelledWhileReceiving(t *testing.T) {
+	ctx, cancel := context.WithCancel(t.Context())
+	errChecked := make(chan struct{}, 1)
+	spy := &iterContext{Context: ctx, errChecked: errChecked}
+	ch := make(chan int) // Nothing ever sends to it.
+	done := make(chan []int)
+	go func() {
+		done <- slices.Collect(Iter(spy, ch))
+	}()
+	<-errChecked // Iter has checked the context and is entering the select.
+	cancel()
+	res := <-done
+	assert.SliceEmpty(t, res)
+}
+
+// iterContext notifies when Err is called, which happens right before Iter enters the select.
+type iterContext struct {
+	context.Context //nolint:containedctx // It's a test spy.
+	errChecked      chan struct{}
+}
+
+func (c *iterContext) Err() error {
+	select {
+	case c.errChecked <- struct{}{}:
+	default:
+	}
+	return c.Context.Err() //nolint:wrapcheck // The error is not wrapped.
+}
+
 func TestCollectTo(t *testing.T) {
 	ctx := context.Background()
 	vs := []int{1, 2, 3}
